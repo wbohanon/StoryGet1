@@ -12,13 +12,17 @@ class EnhancedStoryScraper {
 
     async init() {
         // Initialize database
-        this.db = new sqlite3.Database('stories.db');
-        
+        this.db = new sqlite3.Database(process.env.DB_PATH || 'stories.db');
+
         // Check and migrate database schema
         await this.migrateDatabase();
-        
-        // Initialize browser
-        this.browser = await puppeteer.launch({ headless: true });
+
+        // Initialize browser. Chromium's sandbox can't start as root or in most
+        // containers, so PUPPETEER_NO_SANDBOX=1 turns it off there.
+        const args = process.env.PUPPETEER_NO_SANDBOX
+            ? ['--no-sandbox', '--disable-setuid-sandbox']
+            : [];
+        this.browser = await puppeteer.launch({ headless: true, args });
         console.log('Enhanced scraper initialized');
     }
 
@@ -662,57 +666,76 @@ class EnhancedStoryScraper {
         return { filename, count: stories.length, format: 'EPUB (JSON)' };
     }
 
+    // Show how a page would be extracted, without saving anything.
     async debugScrape(url) {
         console.log('\n🔍 DEBUG SCRAPING:', url);
         console.log('='.repeat(50));
-        
+
+        const existing = await new Promise((resolve, reject) => {
+            this.db.get('SELECT id FROM stories WHERE url = ?', [url], (err, row) => {
+                if (err) reject(err);
+                else resolve(row);
+            });
+        });
+
         const page = await this.browser.newPage();
-        await page.goto(url, { waitUntil: 'networkidle2' });
-        
-        const html = await page.content();
+        let html;
+        try {
+            await page.goto(url, { waitUntil: 'networkidle2' });
+            html = await page.content();
+        } finally {
+            await page.close();
+        }
         const $ = cheerio.load(html);
-        
-        console.log('\n🎯 TITLE EXTRACTION:');
-        const titleSelectors = ['h1', '.title', '.story-title', '.post-title', '.entry-title', 'title'];
-        titleSelectors.forEach(selector => {
-            const element = $(selector).first();
-            if (element.length) {
-                console.log(`  ${selector}: "${element.text().trim()}"`);
-            }
-        });
-        
-        console.log('\n👤 AUTHOR EXTRACTION:');
-        const authorSelectors = ['.author', '.by-author', '.story-author', '.post-author', '.byline'];
-        authorSelectors.forEach(selector => {
-            const element = $(selector).first();
-            if (element.length) {
-                console.log(`  ${selector}: "${element.text().trim()}"`);
-            }
-        });
-        
-        console.log('\n📝 CONTENT EXTRACTION:');
-        const contentSelectors = ['.story-content', '.post-content', '.entry-content', '.article-content', '.content', 'article'];
-        contentSelectors.forEach(selector => {
-            const element = $(selector).first();
-            if (element.length) {
+
+        // What each candidate selector matches, to show why extraction chose what it did.
+        const probe = (selectors, withScore = false) => selectors
+            .map(selector => {
+                const element = $(selector).first();
+                if (!element.length) return null;
                 const text = element.text().trim();
-                const score = this.scoreContent(text);
-                console.log(`  ${selector}: ${text.length} chars, score: ${score}`);
-                console.log(`    Preview: "${text.substring(0, 100)}..."`);
-            }
-        });
-        
-        await page.close();
-        
+                const match = { selector, chars: text.length, preview: text.substring(0, 100) };
+                if (withScore) match.score = this.scoreContent(text);
+                return match;
+            })
+            .filter(Boolean);
+
+        const selectors = {
+            title: probe(['h1', '.title', '.story-title', '.post-title', '.entry-title', 'title']),
+            author: probe(['.author', '.by-author', '.story-author', '.post-author', '.byline']),
+            content: probe(['.story-content', '.post-content', '.entry-content', '.article-content', '.content', 'article'], true)
+        };
+
+        for (const [field, matches] of Object.entries(selectors)) {
+            console.log(`\n${field.toUpperCase()} CANDIDATES:`);
+            if (!matches.length) console.log('  (none)');
+            matches.forEach(m => console.log(`  ${m.selector}: ${m.chars} chars${m.score !== undefined ? `, score: ${m.score}` : ''} "${m.preview}"`));
+        }
+
+        // The same extraction scrape() uses.
+        const title = this.extractTitle($);
+        const content = this.extractContent($);
+        const author = this.extractAuthor($);
+        const wordCount = content.split(/\s+/).filter(Boolean).length;
+        const result = {
+            url,
+            domain: new URL(url).hostname,
+            title,
+            author,
+            content,
+            wordCount,
+            alreadySavedId: existing ? existing.id : null,
+            selectors
+        };
+
         console.log('\n🎯 ACTUAL EXTRACTION RESULTS:');
         console.log('='.repeat(50));
-        const result = await this.scrape(url);
-        console.log(`Title: "${result.title}"`);
-        console.log(`Author: "${result.author || 'None'}"`);
-        console.log(`Content: ${result.content.length} chars`);
-        console.log(`Word count: ${result.wordCount}`);
-        console.log(`Content preview: "${result.content.substring(0, 200)}..."`);
-        
+        console.log(`Title: "${title}"`);
+        console.log(`Author: "${author || 'None'}"`);
+        console.log(`Content: ${content.length} chars`);
+        console.log(`Word count: ${wordCount}`);
+        console.log(`Content preview: "${content.substring(0, 200)}..."`);
+
         return result;
     }
 

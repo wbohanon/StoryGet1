@@ -1,0 +1,27 @@
+name: Docker
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Build image
+      run: docker build -t storyget .
+
+    - name: Start container and check the web app responds
+      run: |
+        docker run -d --name storyget -p 3000:3000 --shm-size=1g storyget
+        for i in $(seq 1 30); do
+          if curl -fsS http://localhost:3000/ > /dev/null && docker logs storyget 2>&1 | grep -q "initialized and ready"; then
+            echo "Container is up"; docker logs storyget; exit 0
+          fi
+          sleep 2
+        done
+        echo "Container did not become ready"; docker logs storyget; exit 1

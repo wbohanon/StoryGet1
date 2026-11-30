@@ -19,7 +19,14 @@ curl -X POST http://localhost:3000/scrape \
 
 ## POST /debug-scrape
 
-Same body as `/scrape`. Returns extraction details for troubleshooting.
+Same body as `/scrape`. Shows how the page would be extracted, for troubleshooting. Nothing is saved.
+
+Returns the extracted `title`, `author`, `content`, `wordCount`, `domain` and `url`, plus:
+
+| Field | Description |
+| --- | --- |
+| `alreadySavedId` | ID of the saved story with this URL, or `null` |
+| `selectors.title`, `selectors.author`, `selectors.content` | Each candidate selector that matched, with `selector`, `chars` and a `preview` of its text. Content candidates also have a `score`. |
 
 ## POST /scrape-links
 
