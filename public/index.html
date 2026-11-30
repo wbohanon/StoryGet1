@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>StoryGet</title>
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+    <header class="topbar">
+        <h1 class="brand">StoryGet</h1>
+        <nav class="tabs" role="tablist">
+            <button class="tab active" data-view="library">Library</button>
+            <button class="tab" data-view="scrape">Scrape</button>
+            <button class="tab" data-view="collections">Collections</button>
+            <button class="tab" data-view="rss">RSS</button>
+            <button class="tab" data-view="export">Export</button>
+        </nav>
+    </header>
+
+    <main>
+        <!-- Library -->
+        <section id="view-library" class="view active">
+            <div class="toolbar">
+                <input id="lib-search" type="search" placeholder="Search title, author, or content…">
+                <select id="lib-collection"><option value="">All collections</option></select>
+                <select id="lib-domain"><option value="">All sites</option></select>
+                <select id="lib-sort">
+                    <option value="newest">Newest first</option>
+                    <option value="oldest">Oldest first</option>
+                    <option value="title">Title A–Z</option>
+                    <option value="longest">Longest</option>
+                    <option value="shortest">Shortest</option>
+                    <option value="unread">Unread first</option>
+                </select>
+            </div>
+            <p id="lib-count" class="muted"></p>
+            <ul id="story-list" class="story-list"></ul>
+            <button id="lib-more" class="btn secondary" hidden>Show more</button>
+        </section>
+
+        <!-- Reader -->
+        <section id="view-reader" class="view">
+            <button id="reader-back" class="btn secondary">← Back</button>
+            <article class="reader">
+                <h2 id="reader-title"></h2>
+                <p id="reader-meta" class="muted"></p>
+                <div class="reader-actions">
+                    <select id="reader-add-collection"><option value="">Add to collection…</option></select>
+                    <a id="reader-source" class="btn secondary" target="_blank" rel="noopener noreferrer">Source</a>
+                    <button id="reader-delete" class="btn danger">Delete</button>
+                </div>
+                <div id="reader-content" class="reader-content"></div>
+            </article>
+            <aside class="similar">
+                <h3>Similar stories</h3>
+                <ul id="similar-list" class="link-list"></ul>
+            </aside>
+        </section>
+
+        <!-- Scrape -->
+        <section id="view-scrape" class="view">
+            <div class="card">
+                <h2>Scrape a story</h2>
+                <form id="scrape-form" class="row">
+                    <input id="scrape-url" type="url" placeholder="https://…" required>
+                    <button class="btn" type="submit">Scrape</button>
+                </form>
+                <div id="scrape-result"></div>
+            </div>
+            <div class="card">
+                <h2>Find story links on a page</h2>
+                <form id="links-form">
+                    <div class="row">
+                        <input id="links-url" type="url" placeholder="Index or listing page URL" required>
+                        <button class="btn" type="submit">Find links</button>
+                    </div>
+                    <div class="row small">
+                        <label>Max links <input id="links-max" type="number" min="1" max="500" value="25"></label>
+                        <label>Keywords <input id="links-keywords" type="text" placeholder="comma separated (optional)"></label>
+                        <label class="check"><input id="links-same" type="checkbox" checked> Same site only</label>
+                    </div>
+                </form>
+                <div id="links-result"></div>
+            </div>
+        </section>
+
+        <!-- Collections -->
+        <section id="view-collections" class="view">
+            <div class="card">
+                <h2>New collection</h2>
+                <form id="collection-form" class="row">
+                    <input id="col-name" type="text" placeholder="Name" required>
+                    <input id="col-desc" type="text" placeholder="Description (optional)">
+                    <input id="col-color" type="color" value="#4f7cff" title="Color">
+                    <button class="btn" type="submit">Create</button>
+                </form>
+            </div>
+            <ul id="collection-list" class="card-list"></ul>
+        </section>
+
+        <!-- RSS -->
+        <section id="view-rss" class="view">
+            <div class="card">
+                <h2>Add RSS feed</h2>
+                <form id="rss-form" class="row">
+                    <input id="rss-url" type="url" placeholder="Feed URL" required>
+                    <input id="rss-title" type="text" placeholder="Title (optional)">
+                    <button class="btn" type="submit">Add</button>
+                </form>
+            </div>
+            <ul id="rss-list" class="card-list"></ul>
+            <div class="card">
+                <h2>Unscraped feed items</h2>
+                <div class="row">
+                    <button id="rss-refresh-items" class="btn secondary">Refresh</button>
+                    <label>Scrape next <input id="rss-scrape-limit" type="number" min="1" max="50" value="5"></label>
+                    <button id="rss-scrape" class="btn">Scrape items</button>
+                </div>
+                <ul id="rss-items" class="link-list"></ul>
+                <div id="rss-scrape-result"></div>
+            </div>
+        </section>
+
+        <!-- Export -->
+        <section id="view-export" class="view">
+            <div class="card">
+                <h2>Export all stories</h2>
+                <form id="export-form" class="row">
+                    <select id="export-format">
+                        <option value="json">JSON</option>
+                        <option value="csv">CSV</option>
+                        <option value="txt">Plain text</option>
+                        <option value="html">HTML</option>
+                        <option value="markdown">Markdown</option>
+                        <option value="epub">EPUB (JSON)</option>
+                    </select>
+                    <button class="btn" type="submit">Export</button>
+                </form>
+                <div id="export-result"></div>
+            </div>
+        </section>
+    </main>
+
+    <div id="toast" class="toast" hidden></div>
+    <script src="/app.js"></script>
+</body>
+</html>
