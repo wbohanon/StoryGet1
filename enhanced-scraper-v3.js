@@ -12,13 +12,17 @@ class EnhancedStoryScraper {
 
     async init() {
         // Initialize database
-        this.db = new sqlite3.Database('stories.db');
-        
+        this.db = new sqlite3.Database(process.env.DB_PATH || 'stories.db');
+
         // Check and migrate database schema
         await this.migrateDatabase();
-        
-        // Initialize browser
-        this.browser = await puppeteer.launch({ headless: true });
+
+        // Initialize browser. Chromium's sandbox can't start as root or in most
+        // containers, so PUPPETEER_NO_SANDBOX=1 turns it off there.
+        const args = process.env.PUPPETEER_NO_SANDBOX
+            ? ['--no-sandbox', '--disable-setuid-sandbox']
+            : [];
+        this.browser = await puppeteer.launch({ headless: true, args });
         console.log('Enhanced scraper initialized');
     }
 

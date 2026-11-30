@@ -1,0 +1,14 @@
+services:
+  storyget:
+    build: .
+    image: storyget
+    ports:
+      - "3000:3000"
+    volumes:
+      - storyget-data:/data
+    # Chromium uses /dev/shm; Docker's 64 MB default can crash it.
+    shm_size: "1gb"
+    restart: unless-stopped
+
+volumes:
+  storyget-data:
